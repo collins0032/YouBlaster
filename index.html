@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TubePulse AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  <script type="importmap">
+{
+  "imports": {
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.20.0",
+    "react/": "https://aistudiocdn.com/react@^19.1.1/",
+    "react": "https://aistudiocdn.com/react@^19.1.1",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.1.1/"
+  }
+}
+</script>
+<style>
+  :root {
+    --bg-primary-light: #ffffff;
+    --bg-secondary-light: #f9f9f9;
+    --bg-tertiary-light: #f1f1f1;
+    --bg-quaternary-light: #e5e7eb;
+    --text-primary-light: #0f0f0f;
+    --text-secondary-light: #606060;
+    --border-light: #e5e5e5;
+    /* --- NEW --- Red is now the primary accent */
+    --accent-primary: #dc2626; /* Tailwind red-600 */
+  }
+
+  html.dark {
+    /* Updated for celestial theme with transparency */
+    --bg-primary-dark: rgba(15, 15, 15, 0.7);
+    --bg-secondary-dark: rgba(33, 33, 33, 0.7);
+    --bg-tertiary-dark: rgba(56, 56, 56, 0.75);
+    --bg-quaternary-dark: rgba(39, 39, 39, 0.75);
+    --text-primary-dark: #f1f1f1;
+    --text-secondary-dark: #aaaaaa;
+    --border-dark: #383838;
+  }
+
+  body {
+     background-color: var(--bg-primary-light);
+     color: var(--text-primary-light);
+  }
+
+  html.dark body {
+      background-color: #000;
+      color: var(--text-primary-dark);
+  }
+  
+  /* Main app container gets a blur effect in dark mode to see the background */
+  html.dark #root > div {
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  /* --- NEW --- Refined page load animation with blur */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(15px) scale(0.99); filter: blur(3px); }
+    to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  }
+  .animate-fade-in {
+    /* A more expressive ease-out curve */
+    animation: fadeIn 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+  
+  /* --- NEW --- Animation for dropdowns and popups */
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.95) translateY(-10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .animate-pop-in {
+    animation: popIn 0.2s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+    transform-origin: top center;
+  }
+
+  /* Custom scrollbar to match YouTube */
+  ::-webkit-scrollbar {
+    width: 16px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: #555;
+    border-radius: 8px;
+    border: 4px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #777;
+  }
+  .text-shadow {
+    text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+  }
+
+  /* --- Celestial Hover Effect --- */
+  .result-card {
+    border: 1px solid var(--border-light);
+    background-color: var(--bg-secondary-light);
+    transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1), border-color 0.4s ease, box-shadow 0.4s ease;
+    position: relative;
+    overflow: hidden; /* Crucial for the pseudo-element glow */
+  }
+
+  html.dark .result-card {
+    border-color: rgba(255, 255, 255, 0.1);
+    background-color: #212121; /* Opaque dark background */
+  }
+
+  @keyframes rotate-aurora {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .result-card::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: -200%;
+    left: -200%;
+    width: 500%;
+    height: 500%;
+    background: conic-gradient(
+      transparent,
+      rgba(220, 38, 38, 0.3), /* Red glow */
+      transparent 30%
+    );
+    animation: rotate-aurora 6s linear infinite;
+    opacity: 0;
+    transition: opacity 0.5s ease-out;
+  }
+
+  /* --- NEW --- More subtle hover effect */
+  .result-card:hover {
+    z-index: 10;
+    transform: translateY(-4px) scale(1.02);
+  }
+  
+  html.dark .result-card:hover {
+    border-color: rgba(220, 38, 38, 0.5); /* Red border */
+    box-shadow: 0 6px 30px rgba(220, 38, 38, 0.25); /* Red shadow */
+  }
+  
+  html:not(.dark) .result-card:hover {
+    border-color: rgba(0,0,0,0.1);
+    box-shadow: 0 4px 18px rgba(0,0,0,0.12);
+  }
+
+  html.dark .result-card:hover::before {
+    opacity: 1;
+  }
+  
+  .thumbnail-image {
+    transition: box-shadow 0.3s ease;
+  }
+  .group:hover .thumbnail-image {
+    box-shadow: none; /* Replaced by card glow */
+  }
+
+  /* --- NEW --- Subtle red breathing glow animation */
+  @keyframes subtle-glow {
+    0%, 100% {
+      box-shadow: 0 0 8px rgba(220, 38, 38, 0.5);
+      border-color: rgba(220, 38, 38, 0.7);
+    }
+    50% {
+      box-shadow: 0 0 16px rgba(220, 38, 38, 0.7);
+      border-color: rgba(220, 38, 38, 1);
+    }
+  }
+
+  .search-input-glow {
+    transition: border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+  }
+  /* --- NEW --- Use the new subtle glow animation */
+  .search-input-glow:focus {
+    outline: none;
+    animation: subtle-glow 2.5s ease-in-out infinite;
+  }
+  
+  /* --- Celestial Background --- */
+  @keyframes animateStars {
+    from { transform: translateY(0); }
+    to { transform: translateY(-100vh); }
+  }
+
+  @keyframes shootingStarAnim {
+    0% { transform: rotate(315deg) translateX(0); opacity: 1; }
+    70% { opacity: 1; }
+    100% { transform: rotate(315deg) translateX(-1500px); opacity: 0; }
+  }
+
+  .stars-background {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -2;
+      overflow: hidden;
+  }
+  
+  .stars-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 200%;
+      background-repeat: repeat;
+      animation: animateStars linear infinite;
+  }
+  
+  /* --- NEW --- Slower, more serene star animation */
+  #stars1 {
+      background-image: 
+        radial-gradient(1px 1px at 20px 30px, white, rgba(255,255,255,0)), 
+        radial-gradient(1px 1px at 40px 70px, white, rgba(255,255,255,0)), 
+        radial-gradient(1px 1px at 90px 40px, #ccc, rgba(255,255,255,0)),
+        radial-gradient(1.5px 1.5px at 150px 120px, #fff, rgba(255,255,255,0));
+      background-size: 200px 200px;
+      animation-duration: 150s;
+  }
+
+  #stars2 {
+      background-image: 
+        radial-gradient(1.5px 1.5px at 50px 100px, white, rgba(255,255,255,0)), 
+        radial-gradient(2px 2px at 150px 150px, #ddd, rgba(255,255,255,0)),
+        radial-gradient(1px 1px at 180px 80px, #fff, rgba(255,255,255,0));
+      background-size: 250px 250px;
+      animation-duration: 100s;
+      animation-delay: -30s;
+  }
+  
+  .shooting-star {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 3px;
+    height: 3px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.1), 0 0 0 8px rgba(255, 255, 255, 0.1), 0 0 20px rgba(255, 255, 255, 1);
+    animation: shootingStarAnim 3s linear infinite;
+    transform-origin: 100% 0;
+  }
+
+  .shooting-star::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - 1px);
+    right: 100%;
+    width: 200px;
+    height: 1px;
+    background: linear-gradient(90deg, #fff, rgba(255, 255, 255, 0));
+  }
+  
+  .shooting-star:nth-child(1) { top: 10%; right: 0%; animation-delay: 0s; animation-duration: 3s; }
+  .shooting-star:nth-child(2) { top: 30%; right: 0%; animation-delay: 1.2s; animation-duration: 2s; }
+  .shooting-star:nth-child(3) { top: 60%; right: 0%; animation-delay: 0.5s; animation-duration: 4s; }
+  .shooting-star:nth-child(4) { top: 85%; right: 0%; animation-delay: 2.8s; animation-duration: 2.5s; }
+
+
+</style>
+</head>
+  <body>
+    <div class="hidden dark:block">
+      <div class="stars-background">
+        <div id="stars1" class="stars-layer"></div>
+        <div id="stars2" class="stars-layer"></div>
+        <div class="shooting-star"></div>
+        <div class="shooting-star"></div>
+        <div class="shooting-star"></div>
+        <div class="shooting-star"></div>
+      </div>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>
